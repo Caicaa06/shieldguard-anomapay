@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ShieldGuard — Private Agent Payments, Made Easy</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:760px;margin:2rem auto;padding:0 1rem;line-height:1.5;background:#0b1020;color:#e8ecf8}
+.card{background:#141b33;border:1px solid #2a3560;border-radius:14px;padding:1.2rem;margin:1rem 0}
+label{display:block;margin:.6rem 0 .2rem}input,select{width:100%;padding:.55rem;border-radius:8px;border:1px solid #2a3560;background:#0b1020;color:#e8ecf8}
+button{background:#f0b90b;color:#111;border:0;padding:.7rem 1.2rem;border-radius:10px;font-weight:700;cursor:pointer;margin-top:1rem}
+.score{font-size:2.4rem;font-weight:800}.muted{color:#9aa7c7}li{margin:.35rem 0}
+</style></head><body>
+<h1>🛡️ ShieldGuard</h1>
+<p>Private payments for AI agents on BNB Chain — with a guardrail and a plain-language privacy check <b>before</b> anything is signed. Built for the BNB Chain Privacy Hackathon, AnomaPay track (“Onchain Privacy Made Easy”).</p>
+<p class="muted">Demo only: no wallet, no real funds, nothing leaves your browser. Shielded transfers hide sender, receiver and amount; deposits/withdrawals at the pool edges stay visible — ShieldGuard shows you exactly where you might leak.</p>
+<div class="card">
+<label>Amount (USDT)</label><input id="amount" value="137.42">
+<label>Memo</label><input id="memo" value="rent January for annisaicaaa6@gmail.com">
+<label>Privacy mode</label><select id="mode"><option value="public">Public transfer</option><option value="shielded">Shielded (AnomaPay)</option></select>
+<label>Minutes since you shielded/deposited</label><input id="mins" type="number" value="2">
+<label>Deposit amount (if same as payment, that links them)</label><input id="deposit" value="137.42">
+<button onclick="check()">Check my privacy</button>
+<div id="out"></div>
+</div>
+<div class="card"><h2>How a shielded payment flows</h2>
+<ol><li><b>Shield (mint):</b> deposit into the AnomaPay pool — this edge is visible.</li>
+<li><b>Pay (transfer):</b> shielded → shielded — sender, receiver, amount hidden. Your agent does this only after the policy check (caps, allowlist, shielded-only) passes.</li>
+<li><b>Unshield (burn):</b> receiver withdraws when they choose — that edge is visible, the payer is not.</li></ol>
+<p class="muted">Try it: switch to “Shielded”, clear the memo, round the amount to 140.00, wait a day — watch the score climb.</p></div>
+<script>
+function check(){
+  const amount=document.getElementById('amount').value, memo=document.getElementById('memo').value,
+        mode=document.getElementById('mode').value, mins=+document.getElementById('mins').value,
+        deposit=document.getElementById('deposit').value;
+  let score=100; const f=[];
+  if(mode!=='shielded'){score-=55;f.push('⛔ Public transfer: anyone sees who paid whom, how much, forever. Fix: use a shielded AnomaPay transfer.');}
+  if(/[\w.+-]+@[\w-]+\.[\w.]+|\b(invoice|salary|payroll|gaji|bonus|rent|sewa)\b/i.test(memo)){score-=20;f.push('⚠️ Memo leaks identity/purpose. Fix: keep it empty or generic.');}
+  const cents=Number((amount.split('.')[1]||'0').padEnd(2,'0').slice(0,2));
+  if(cents!==0&&cents%25!==0){score-=12;f.push('⚠️ Unique amount fingerprint. Fix: round amounts blend into the crowd.');}
+  if(deposit&&deposit===amount){score-=15;f.push('⚠️ Deposit amount = payment amount: same number in, same number out. Fix: shield a round, larger amount once.');}
+  if(mins<10){score-=10;f.push('⚠️ Paying right after shielding enables timing correlation. Fix: keep a standing shielded balance.');}
+  score=Math.max(0,score);
+  const grade=score>=85?'Strong':score>=65?'Okay':score>=40?'Leaky':'Exposed';
+  document.getElementById('out').innerHTML='<p class="score">'+score+'/100 · '+grade+'</p>'+
+    (f.length?'<ul>'+f.map(x=>'<li>'+x+'</li>').join('')+'</ul>':'<p>✅ No leaks found. This is how private payments should feel.</p>');
+}
+check();
+</script></body></html>
